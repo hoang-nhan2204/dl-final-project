@@ -24,10 +24,12 @@ data/raw/*
 data/interim/*
 data/processed/*
 data/external/*
+data/manifests/*
 models/*
 outputs/*
 logs/*
 !.gitkeep
+.csv
 
 # Jupyter
 .ipynb_checkpoints/
