@@ -44,6 +44,26 @@ Sau khi nhóm chốt framework và dependency, cập nhật `pyproject.toml` r�
 python -m pip install -e ".[dev]"
 ```
 
+## Task 3: Nhận diện CAPTCHA (Encoder–Decoder + Attention)
+
+Notebook: `notebook/captcha_encoder_decoder_attention.ipynb` (TensorFlow/Keras, numpy, pandas,
+Pillow, matplotlib).
+
+1. Đặt ảnh vào `data/raw/images/` (tên file là nhãn, ví dụ `bSAHva4FjJ.jpg`), rồi tạo manifest:
+
+   ```powershell
+   python scripts/build_manifest.py
+   ```
+
+2. Chạy trên máy: mở notebook từ thư mục `notebook/` và *Run All*. Train bằng CPU rất chậm
+   (khoảng 1–4 phút mỗi epoch).
+3. Chạy trên Kaggle (nên dùng): nén `data/manifests/` và `data/raw/images/` (giữ nguyên thư mục
+   `data/`), upload thành một Dataset, gắn vào Kaggle Notebook, bật GPU rồi *Run All*. Notebook tự
+   tìm dữ liệu trong `/kaggle/input` và lưu model, kết quả vào `/kaggle/working`.
+
+Kết quả gồm model `models/captcha_seq2seq_attention.keras`, lịch sử train và file dự đoán trên
+tập test trong `outputs/`.
+
 ## Kiểm tra nhanh
 
 ```powershell
