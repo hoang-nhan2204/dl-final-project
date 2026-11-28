@@ -1,0 +1,28 @@
+{
+  "samples": 7000,
+  "characters": 70000,
+  "exact_match": 1.0,
+  "character_accuracy": 1.0,
+  "CER": 0.0,
+  "position_accuracy": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "regression_on_character_ids": {
+    "MAE": 0.0,
+    "RMSE": 0.0,
+    "R2": 1.0,
+    "NSE": 1.0
+  },
+  "loss": 0.00024630707763135433,
+  "teacher_forced_accuracy": 1.0,
+  "scope": "train"
+}

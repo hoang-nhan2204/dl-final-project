@@ -8,6 +8,8 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+build/
+dist/
 
 # Virtual environments
 .venv/
@@ -29,7 +31,15 @@ models/*
 outputs/*
 logs/*
 !.gitkeep
-.csv
+archive.zip
+runs/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.keras
+*.h5
 
 # Jupyter
 .ipynb_checkpoints/
@@ -38,3 +48,5 @@ logs/*
 .uv-cache/
 .idea/
 .vscode/
+.DS_Store
+Thumbs.db

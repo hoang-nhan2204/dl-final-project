@@ -1,0 +1,25 @@
+{
+  "config": "configs/attention.json",
+  "config_path_relative_to": "repository root",
+  "config_sha256": "6d44151c8687bb50e2b44965bccecb812d652a2f02928b10c93e908bd2ddd582",
+  "archive_sha256": "101c494e779d48d797e6568c90bc480332eb337a39095b6eedd78e368f98d271",
+  "manifest_sha256": "83e2a84aca2eec60c6aa4e109b796e9ce39c3fb3e3f2015070893de56256a5fb",
+  "seed": 42,
+  "train_samples": 7000,
+  "validation_samples": 1500,
+  "test_evaluated": false,
+  "epochs_completed": 65,
+  "best_epoch": 50,
+  "checkpoint_selection": "minimum validation cross entropy",
+  "stop_reason": "15 epochs without lower validation loss",
+  "environment": {
+    "python": "3.11.15",
+    "torch": "2.15.0+cpu",
+    "numpy": "2.4.6",
+    "pillow": "12.3.0",
+    "device": "cpu",
+    "parameters": 746622
+  },
+  "checkpoint_in_git": false,
+  "local_run": "runs/full-attention-v1"
+}
