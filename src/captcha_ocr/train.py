@@ -18,9 +18,9 @@ import torch
 from PIL import __version__ as pillow_version
 from torch.nn import functional as F
 
+from .ablations import build_model
 from .data import CaptchaDataset, make_loader, read_manifest
 from .evaluate import evaluate, write_predictions
-from .model import CaptchaModel
 from .plotting import plot_history
 from .runtime import get_device, load_checkpoint, load_config, save_checkpoint
 from .runtime import seed_everything, write_json
@@ -90,7 +90,7 @@ def fit(config: dict, run_dir: Path, device_name: str = "auto", overfit: int = 0
 
 def _fit(config, run_dir, device, scope, loaders, logger) -> dict:
     settings = config["training"]
-    model = CaptchaModel(**config["model"]).to(device)
+    model = build_model(config["model"]).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=settings["learning_rate"])
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, patience=5, factor=0.5)
     write_json(run_dir / "config.json", config)

@@ -4,3 +4,4 @@ include data/README.md
 recursive-include configs *.json
 recursive-include docs *.md *.json *.csv *.png
 recursive-include tests *.py
+recursive-include notebooks *.ipynb

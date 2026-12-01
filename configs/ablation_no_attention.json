@@ -1,0 +1,35 @@
+{
+  "data": {
+    "source": "../archive.zip",
+    "manifest": "../data/manifests/captcha.csv"
+  },
+  "image": {
+    "mode": "RGB",
+    "height": 48,
+    "width": 160
+  },
+  "model": {
+    "channels": [
+      32,
+      64,
+      128
+    ],
+    "in_channels": 3,
+    "memory_dim": 128,
+    "hidden_dim": 192,
+    "embedding_dim": 64,
+    "dropout": 0.2,
+    "variant": "no_attention"
+  },
+  "training": {
+    "seed": 42,
+    "epochs": 100,
+    "batch_size": 64,
+    "learning_rate": 0.001,
+    "grad_clip": 5.0,
+    "early_stopping_patience": 15,
+    "workers": 0,
+    "threads": 2
+  },
+  "run_root": "../runs"
+}

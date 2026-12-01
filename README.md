@@ -52,7 +52,7 @@ captcha-train --config configs/attention.json --epochs 1 \
 Diagnostic trên đúng 32 ảnh **train**, không đọc ảnh validation/test:
 
 ```bash
-captcha-train --config configs/overfit.json --overfit 32 \
+captcha-train --config configs/attention.json --overfit 32 \
   --device cpu --run-dir runs/my-overfit32
 captcha-evaluate --checkpoint runs/my-overfit32/best.pt --split train \
   --output runs/my-overfit32-recheck --device cpu
@@ -112,9 +112,25 @@ theo đề, không có khoảng cách ngữ nghĩa; R² và NSE cùng công th�
 python -m pytest -q
 ```
 
+Demo cho nhóm: [notebooks/demo.ipynb](notebooks/demo.ipynb), đã lưu output và plots.
+Cài phần hỗ trợ notebook sau môi trường CPU ở trên:
+
+```bash
+uv pip install --python .venv/bin/python -e ".[notebook]"
+```
+
+Mở bằng Jupyter/VS Code, chọn kernel `.venv`, rồi **Restart Kernel & Run All**. Cần dataset,
+manifest và `runs/full-attention-v1/best.pt` local; notebook dùng đường dẫn dữ liệu từ config
+hiện tại. Notebook giới thiệu 6 phần từ bài toán đến kết quả, thêm Ablation Study đọc artifacts.
+Code cell tối đa 10 dòng, import ngay tại lần dùng đầu. Các hàm vẽ/hook chỉ đọc nằm trong `captcha_ocr.presentation`; model/data/metrics
+vẫn gọi package gốc. Phần Training chỉ giải thích teacher forcing và đọc curves đã lưu, không
+chạy optimizer; Results tính lại trên validation, không dùng test hoặc ghi artifact cũ.
+Confidence là token softmax chưa calibrated. Không dùng notebook làm entry point huấn luyện.
+
 ```text
-src/captcha_ocr/    data, tokens, model, decoding, metrics, runtime, train, evaluate
-configs/           attention.json và overfit.json
+src/captcha_ocr/    pipeline OCR, ablations và helpers trình bày/báo cáo
+configs/           attention.json và 4 cấu hình ablation
+notebooks/         demo trực quan gọi package
 tests/             dữ liệu, causal decode, attention, metrics, checkpoint, CLI
 data/              mô tả nguồn và manifest local
 runs/              artifact local, không ghi đè run cũ
@@ -197,6 +213,58 @@ Bộ kết quả gọn được lưu trong [docs/results/full-attention-v1](docs
 metrics train/validation, history, loss/OCR curves và run summary (cấu hình, checksum, môi trường).
 Bộ này không chứa checkpoint, đường dẫn cá nhân hoặc dữ liệu ảnh. Toàn bộ run và weights vẫn
 ở local dưới `runs/`, được ignore; người clone repo cần dataset riêng để chạy lại.
+
+## Ablation study
+
+Bốn biến thể nằm trong [`ablations.py`](src/captcha_ocr/ablations.py); model gốc trong
+`model.py` được giữ nguyên. Xem định nghĩa và giới hạn phép so sánh ở
+[methodology, mục 7](docs/methodology.md#7-ablation-study-thiết-kế-đối-chứng).
+Cùng seed 42, split 7.000/1.500, preprocessing, optimizer, scheduler và early stopping;
+chỉ thay `model.variant` trong config. Không dùng test, không khởi tạo từ checkpoint đã train.
+
+Chạy từng experiment từ root (chọn run-dir mới khi reproduce):
+
+```bash
+python -m captcha_ocr.train --config configs/ablation_no_attention.json --run-dir runs/ablation-no_attention-v1 --device cpu
+python -m captcha_ocr.train --config configs/ablation_no_previous_token.json --run-dir runs/ablation-no_previous_token-v1 --device cpu
+python -m captcha_ocr.train --config configs/ablation_no_lstm.json --run-dir runs/ablation-no_lstm-v1 --device cpu
+python -m captcha_ocr.train --config configs/ablation_cnn_only.json --run-dir runs/ablation-cnn_only-v1 --device cpu
+```
+
+Mỗi run lưu `best.pt`, config, history/loss curves, OCR metrics từng epoch và predictions trên
+validation sau khi load lại best. Có thể dùng CLI evaluate/inference ở trên với checkpoint
+của từng biến thể; để kiểm tra lại validation, dùng `--split val` và output-dir mới.
+Weights nằm local dưới `runs/`, không được đưa vào Git.
+
+Tổng hợp artifacts đã hoàn tất (output-dir mới):
+
+```bash
+python -m captcha_ocr.ablation_report --baseline runs/full-attention-v1 \
+  --experiments runs/ablation-no_attention-v1 runs/ablation-no_previous_token-v1 \
+    runs/ablation-no_lstm-v1 runs/ablation-cnn_only-v1 \
+  --output docs/results/ablation-study
+```
+
+Kết quả **validation 1.500 ảnh**, sau load lại checkpoint min CE:
+
+| Model | Params | Best / stopped epoch | Val CE | Exact-match | Char acc | CER |
+|---|---:|---:|---:|---:|---:|---:|
+| Full model | 746,622 | 50 / 65 | 0.012494 | 96.93% | 99.69% | 0.003133 |
+| No Attention | 684,798 | 72 / 87 | 0.982076 | 2.20% | 44.33% | 0.496533 |
+| No Previous Token | 742,654 | 40 / 55 | 0.012624 | 96.47% | 99.64% | 0.003600 |
+| No LSTM | 439,614 | 46 / 61 | 0.007177 | 97.73% | 99.77% | 0.002267 |
+| CNN-only | 322,878 | 55 / 70 | 0.017982 | 95.53% | 99.53% | 0.004667 |
+
+Báo cáo có thể xem ngay tại [comparison.csv](docs/results/ablation-study/comparison.csv),
+[biểu đồ](docs/results/ablation-study/comparison.png) và section **Ablation Study** trong notebook.
+[Thư mục báo cáo](docs/results/ablation-study) lưu comparison JSON/CSV cùng metrics/history của
+bốn run; loss/OCR curves, metrics từng epoch, predictions và weights đầy đủ vẫn ở run local.
+
+No Attention (global mean context) giảm mạnh chất lượng; CNN-only vẫn mạnh nhờ giữ căn chỉnh
+ngang cố định. No Previous Token gần baseline; No LSTM có query theo vị trí đạt cao hơn ở seed này.
+Đây là các phép thay thế khác capacity và chỉ một seed: không chứng minh ý nghĩa thống kê hay
+LSTM/attention luôn cần hoặc không cần. Không dùng wall time để so sánh vì các run chạy đồng thời CPU.
+**42 tests passed** và cả bốn real-data smoke đã hoàn tất trước full training; baseline/raw data giữ nguyên.
 
 ## Build package
 

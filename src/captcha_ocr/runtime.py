@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from .ablations import VARIANTS, build_model
 from .model import CaptchaModel
 from .tokens import ALPHABET, LABEL_LENGTH
 
@@ -25,6 +26,8 @@ def load_config(path: Path) -> dict:
         config["data"][key] = str((path.resolve().parent / config["data"][key]).resolve())
     config["run_root"] = str((path.resolve().parent / config["run_root"]).resolve())
     image, model, train = config["image"], config["model"], config["training"]
+    if model.get("variant", "full") not in VARIANTS:
+        raise ValueError(f"Unknown model variant: {model['variant']}")
     if image["mode"] not in {"RGB", "L"} or min(image["height"], image["width"]) < 16:
         raise ValueError("Expected RGB/L images with height and width >=16")
     if model["in_channels"] != (3 if image["mode"] == "RGB" else 1):
@@ -74,7 +77,7 @@ def load_checkpoint(path: Path, device: torch.device) -> tuple[CaptchaModel, dic
     checkpoint = torch.load(path, map_location=device, weights_only=True)
     if checkpoint["alphabet"] != ALPHABET or checkpoint["label_length"] != LABEL_LENGTH:
         raise ValueError("Checkpoint token contract does not match this implementation")
-    model = CaptchaModel(**checkpoint["config"]["model"]).to(device)
+    model = build_model(checkpoint["config"]["model"]).to(device)
     model.load_state_dict(checkpoint["model_state"])
     model.eval()
     return model, checkpoint

@@ -125,13 +125,12 @@ regularization để kiểm tra. Không yêu cầu phải đạt 100% hoặc vư
 Chế độ `--overfit 32` dùng đúng 32 ảnh train cho cả cập nhật và reconstruction evaluation,
 đặt scope `train_diagnostic`; selection loss khi đó là train reconstruction CE, không phải
 validation loss độc lập. Chế độ này dừng khi tái dựng đủ 32/32 hoặc hết budget; checkpoint vẫn
-chọn CE thấp nhất. Config diagnostic giảm channels còn 16/32/64, hidden 128, dropout 0, batch 32,
-lr=0.003, tối đa 300 epoch; không là kết quả của cấu hình chính hay đánh giá tổng quát hóa.
+chọn CE thấp nhất. Lần diagnostic ban đầu dùng config lưu trong run artifact: channels 16/32/64, hidden 128,
+dropout 0, batch 32, lr=0.003, tối đa 300 epoch; không là kết quả của cấu hình chính hay đánh giá tổng quát hóa.
 
 Một baseline majority theo vị trí (chưa có CLI riêng), chỉ lấy từ train, giúp phát hiện mô hình
 chưa đọc ảnh. Khi so sánh kiến trúc hoặc attention/no-attention, giữ split, metrics và ngân sách
-tương đương,
-ghi rõ khác biệt. Không cần ma trận ablation lớn hoặc nhiều seed cho course project.
+tương đương, ghi rõ khác biệt. Không cần ma trận ablation lớn hoặc nhiều seed cho course project.
 
 ## 5. Đánh giá
 
@@ -190,3 +189,37 @@ metrics hồi quy, cùng ngân sách/phần cứng thực chạy. Các lựa ch�
 chỉ được điều chỉnh ở thí nghiệm sau dựa trên train/validation. Full training đầu tiên dừng ở
 epoch 65, chọn epoch 50 theo validation loss; kết quả trong README và `runs/full-attention-v1`.
 Test set chưa được sử dụng.
+
+## 7. Ablation study: thiết kế đối chứng
+
+Bốn run mới được train từ đầu bằng seed 42 trên cùng 7.000 train / 1.500 validation, cùng
+preprocessing và toàn bộ protocol `attention.json`; không dùng test, không fine-tune từ best.pt.
+Model gốc và artifact gốc giữ nguyên. Factory mặc định vẫn tạo đúng `CaptchaModel` ban đầu;
+phần thay thế nằm trong `ablations.py`. Các trọng số chung được khởi tạo giống baseline và
+không làm dịch RNG stream bởi việc khởi tạo lớp thay thế.
+
+| Biến thể | Thành phần thay thế | Còn dùng ký tự trước? |
+|---|---|---|
+| No Attention | Context = mean memory ở mọi bước; không learned attention | Có |
+| No Previous Token | Embedding token được thay bằng một vector SOS học được dùng ở mọi bước | Không |
+| No LSTM | Query không recurrent = tanh(mean-image projection + step embedding + token projection) | Có, chỉ token trước, không hidden/cell tuần tự |
+| CNN-only | Memory chia 10 vùng ngang bằng adaptive average pooling, dropout + linear 62 lớp mỗi vùng | Không |
+
+No LSTM giữ attention, token embedding và output head; step embedding là phép thay thế cần thiết
+để phân biệt 10 vị trí khi không còn recurrent state. CNN-only là baseline phân loại theo vị trí,
+không phải một phép loại bỏ đơn lẻ. Số tham số lần lượt: full 746.622; No Attention 684.798;
+No Previous Token 742.654; No LSTM 439.614; CNN-only 322.878. Không tuyên bố capacity-matched.
+
+Mọi run chọn checkpoint theo validation CE thấp nhất, scheduler/early stopping giữ nguyên; số epoch
+thực chạy có thể khác vì plateau khác nhau. Báo autoregressive exact-match, character accuracy,
+CER và validation CE của best checkpoint. Với No Previous Token/CNN-only, target chỉ đi vào loss;
+logits không phụ thuộc teacher forcing, nên loss train/eval vẫn cùng CE nhưng không có điều kiện ký tự trước.
+Chênh lệch một seed chỉ là mô tả, không chứng minh statistical significance hay tác dụng độc lập tuyệt đối của mỗi thành phần. Các run chạy đồng thời
+trên CPU nên không dùng wall time để so sánh tốc độ kiến trúc.
+
+Trước full training: kiểm tra không rò target vào No Previous Token/CNN-only, không LSTM state
+trong No LSTM, context uniform và không phụ thuộc query trong No Attention, gradient hữu hạn,
+shared initialization, save/load và smoke trên dữ liệu thật. Baseline đạt 96,93% được tái sử dụng,
+không train lại hoặc ghi đè checkpoint. Kết quả được kiểm tra/tổng hợp từ artifacts bằng
+`python -m captcha_ocr.ablation_report`, lưu tại [ablation-study](results/ablation-study/comparison.csv).
+Notebook chỉ đọc báo cáo để hiển thị; bảng số liệu và diễn giải trong README.

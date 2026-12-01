@@ -24,7 +24,7 @@ src/captcha_ocr/
   plotting.py      # xuất loss/OCR curves từ history
 configs/           # cấu hình thí nghiệm
 tests/             # kiểm tra hành vi quan trọng
-notebook/          # tùy chọn cho khám phá, gọi package
+notebooks/         # demo/khám phá, gọi package
 archive.zip        # dataset local bất biến; có thể dùng data/raw/ thay thế
 data/manifests/    # nhãn và split cố định
 runs/<run_id>/     # config, history, checkpoint, metrics, predictions
