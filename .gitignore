@@ -26,7 +26,6 @@ data/processed/*
 data/external/*
 data/manifests/*
 models/*
-outputs/*
 logs/*
 !.gitkeep
 .csv
