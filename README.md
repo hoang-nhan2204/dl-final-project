@@ -216,6 +216,11 @@ Bộ này không chứa checkpoint, đường dẫn cá nhân hoặc dữ liệu
 
 ## Ablation study
 
+Notebook thực hành train/eval: [notebooks/ablation_training.ipynb](notebooks/ablation_training.ipynb).
+Mặc định `MODE = "smoke"` chạy 1 epoch trên 64 train / 64 validation mỗi biến thể; đổi thành
+`"full"` để dùng nguyên config và toàn bộ train/validation. Mỗi lần Run All tạo run-dir mới,
+load lại best checkpoint, re-evaluate và lưu metrics/predictions riêng; không dùng test set.
+
 Bốn biến thể nằm trong [`ablations.py`](src/captcha_ocr/ablations.py); model gốc trong
 `model.py` được giữ nguyên. Xem định nghĩa và giới hạn phép so sánh ở
 [methodology, mục 7](docs/methodology.md#7-ablation-study-thiết-kế-đối-chứng).
